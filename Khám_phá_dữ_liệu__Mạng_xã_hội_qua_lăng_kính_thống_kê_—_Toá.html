@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="dashboard">
+  <meta name="design-style" content="carbon">
+  <title>Khám phá dữ liệu: Mạng xã hội qua lăng kính thống kê — Toán 10</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,100..700;1,100..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 1. Carbon style tokens */
+      --background: #ffffff;
+      --surface-container-low: #f4f4f4;
+      --surface-container: #f4f4f4;
+      --surface-container-high: #e0e0e0;
+
+      --on-surface: #161616;
+      --on-surface-variant: #525252;
+
+      --outline: #8d8d8d;
+      --outline-variant: #e0e0e0;
+
+      --primary: #0f62fe;
+      --on-primary: #ffffff;
+      --primary-container: #d0e2ff;
+      --on-primary-container: #161616;
+      --secondary: #6f6f6f;
+      --tertiary: #198038;
+      --error: #da1e28;
+      --on-error: #ffffff;
+
+      /* Data series */
+      --data-1: #0f62fe;
+      --data-2: #6929c4;
+      --data-3: #005d5d;
+      --data-4: #9f1853;
+      --data-context: #8d8d8d;
+
+      /* Fonts */
+      --font-headline: 'IBM Plex Sans', sans-serif;
+      --font-body: 'IBM Plex Sans', sans-serif;
+      --font-label: 'IBM Plex Mono', monospace;
+
+      /* Shape */
+      --rounded: 0.125rem;
+      --rounded-lg: 0.25rem;
+      --rounded-full: 0.75rem;
+
+      /* Effects */
+      --shadow-1: 0 2px 6px rgb(0 0 0 / 0.1);
+      --shadow-2: 0 4px 12px rgb(0 0 0 / 0.12);
+      --rule: 1px solid var(--outline-variant);
+      --field-rule: 1px solid var(--outline);
+      --indicator: 2px solid var(--primary);
+      --indicator-purple: 2px solid var(--data-2);
+      --accent-bar-blue: 3px solid var(--primary);
+      --accent-bar-green: 3px solid var(--tertiary);
+      --accent-bar-red: 3px solid var(--error);
+
+      /* 3. Shared tokens */
+      --positive: #198038;
+      --warning: #b28600;
+      --focus: #0f62fe;
+
+      /* Type scale - Dashboard */
+      --display-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.35rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.75rem;
+      --kpi-size: clamp(1.75rem, 1.45rem + 1vw, 2.25rem);
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+      --space-3xl: 6rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    html.projector-mode {
+      --display-size: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
+      --headline-size: clamp(1.4rem, 1.2rem + 0.6vw, 1.75rem);
+      --subhead-size: clamp(1.15rem, 1.05rem + 0.3vw, 1.35rem);
+      --body-size: clamp(1.0625rem, 1rem + 0.25vw, 1.15rem);
+      --label-size: 0.84rem;
+      --kpi-size: clamp(2rem, 1.6rem + 1.2vw, 2.65rem);
+    }
+
+    /* Base reset */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    .page-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+      padding: var(--space-lg);
+      max-width: 1240px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Focus rings */
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Carbon Typography & Helpers */
+    .mono-label {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    .mono-num {
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .headline-display {
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 300;
+      line-height: 1.18;
+      margin: 0;
+      color: var(--on-surface);
+    }
+    .headline-display strong {
+      font-weight: 600;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-sm);
+      margin-bottom: var(--space-lg);
+    }
+
+    .section-title {
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 300;
+      line-height: 1.25;
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface);
+    }
+    .section-title strong {
+      font-weight: 600;
+    }
+
+    .panel-title {
+      font-family: var(--font-headline);
+      font-size: var(--subhead-size);
+      font-weight: 600;
+      line-height: 1.3;
+      margin: 0 0 var(--space-xs);
+      color: var(--on-surface);
+    }
+
+    .helper-text {
+      font-size: 0.875rem;
+      color: var(--on-surface-variant);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Header & Navigation Bar */
+    .report-header {
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-lg);
+      display: grid;
+      gap: var(--space-md);
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+
+    .source-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+
+    .nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      padding-top: var(--space-xs);
+    }
+
+    .nav-jump {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .nav-jump:hover {
+      background: var(--surface-container-high);
+      border-bottom-color: var(--primary);
+    }
+
+    /* Carbon Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-sm);
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-lg);
+      border-radius: 0;
+      border: 1px solid transparent;
+      font-weight: 500;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+    .btn-primary:hover {
+      background: color-mix(in srgb, var(--primary), var(--on-surface) 22%);
+    }
+    .btn-secondary {
+      background: var(--background);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--surface-container);
+    }
+    .btn-toggle[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: var(--primary);
+    }
+
+    /* Carbon Tabs */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: var(--rule);
+      gap: var(--space-xs);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: var(--space-sm) var(--space-md);
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: var(--on-surface-variant);
+      font-weight: 400;
+      font-size: 0.9375rem;
+      cursor: pointer;
+      margin-bottom: -1px;
+      transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .tab-btn:hover {
+      color: var(--on-surface);
+      background: var(--surface-container);
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--on-surface);
+      font-weight: 600;
+      border-bottom: var(--indicator);
+    }
+
+    /* Carbon Layers & KPI Grid */
+    .layer {
+      background: var(--surface-container);
+      border-radius: 0;
+      padding: var(--space-lg);
+    }
+    .layer .layer-nested {
+      background: var(--surface-container-high);
+      padding: var(--space-md);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+
+    .kpi-tile {
+      background: var(--surface-container);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      border-bottom: 2px solid var(--outline-variant);
+    }
+    .kpi-tile.key-tile {
+      border-bottom: var(--indicator);
+    }
+    .kpi-value {
+      font-family: var(--font-label);
+      font-size: var(--kpi-size);
+      font-weight: 300;
+      line-height: 1.1;
+      color: var(--on-surface);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-unit {
+      font-size: 0.875rem;
+      font-weight: 400;
+      color: var(--on-surface-variant);
+      margin-left: var(--space-xs);
+    }
+
+    /* Asymmetric 2-column grids */
+    .split-5-7 {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .split-6-6 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+      align-items: stretch;
+    }
+    .split-8-4 {
+      display: grid;
+      grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+
+    /* Notification callout strip */
+    .notice-strip {
+      background: var(--surface-container);
+      border-left: var(--accent-bar-blue);
+      padding: var(--space-md) var(--space-lg);
+      display: flex;
+      gap: var(--space-md);
+      align-items: flex-start;
+    }
+    .notice-strip.notice-positive {
+      border-left: var(--accent-bar-green);
+    }
+    .notice-icon {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+    .notice-positive .notice-icon {
+      color: var(--tertiary);
+    }
+
+    /* Gender Breakdown & Stacked Bar */
+    .gender-stack-track {
+      display: flex;
+      width: 100%;
+      height: 28px;
+      background: var(--surface-container-high);
+      margin: var(--space-md) 0;
+      gap: 2px;
+    }
+    .gender-seg-female {
+      background: var(--data-2);
+      height: 100%;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+    .gender-seg-male {
+      background: var(--data-1);
+      height: 100%;
+      transition: opacity var(--dur-micro) var(--ease-out);
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-md);
+      align-items: center;
+      margin-bottom: var(--space-sm);
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+      color: var(--on-surface);
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 12px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .swatch-blue { background: var(--data-1); }
+    .swatch-purple { background: var(--data-2); }
+    .swatch-teal { background: var(--data-3); }
+    .swatch-magenta { background: var(--data-4); }
+    .swatch-gray { background: var(--data-context); }
+
+    .gender-stat-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-top: var(--space-md);
+    }
+    .gender-mini-card {
+      background: var(--background);
+      border-top: var(--rule);
+      padding: var(--space-md);
+    }
+    .gender-mini-card.female { border-top: var(--indicator-purple); }
+    .gender-mini-card.male { border-top: var(--indicator); }
+
+    /* Chart containers */
+    .chart-box {
+      position: relative;
+      width: 100%;
+      min-height: 280px;
+      margin-top: var(--space-md);
+    }
+    .chart-box-tall {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      margin-top: var(--space-md);
+    }
+
+    /* Controls bar */
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .carbon-select {
+      height: 44px;
+      background: var(--surface-container);
+      border: 0;
+      border-bottom: var(--field-rule);
+      padding: 0 var(--space-xl) 0 var(--space-md);
+      font-size: 0.9375rem;
+      color: var(--on-surface);
+      cursor: pointer;
+    }
+
+    /* Interactive Boxplot SVG */
+    .boxplot-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding: var(--space-sm) 0;
+    }
+    .boxplot-svg {
+      width: 100%;
+      min-width: 520px;
+      height: auto;
+      display: block;
+    }
+    .stat-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-top: var(--space-md);
+    }
+    .stat-chip {
+      min-height: 44px;
+      padding: var(--space-xs) var(--space-md);
+      background: var(--background);
+      border: 1px solid var(--outline-variant);
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      font-size: 0.875rem;
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+    }
+    .stat-chip:hover {
+      background: var(--surface-container-high);
+    }
+    .stat-chip[aria-pressed="true"] {
+      background: var(--primary-container);
+      border-color: var(--primary);
+      border-bottom: var(--indicator);
+      font-weight: 600;
+    }
+
+    .inspector-box {
+      background: var(--background);
+      border-left: var(--accent-bar-blue);
+      padding: var(--space-md);
+      margin-top: var(--space-md);
+    }
+
+    /* Carbon Table */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+    table.carbon-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9375rem;
+    }
+    table.carbon-table thead th {
+      background: var(--surface-container-high);
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--on-surface);
+      font-weight: 600;
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline);
+      white-space: nowrap;
+    }
+    table.carbon-table tbody tr {
+      border-bottom: var(--rule);
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    table.carbon-table tbody tr:nth-child(even) {
+      background: var(--surface-container-low);
+    }
+    table.carbon-table tbody tr:hover {
+      background: var(--surface-container-high);
+    }
+    table.carbon-table tbody tr.is-highlighted {
+      background: var(--primary-container);
+    }
+    table.carbon-table td {
+      padding: var(--space-sm) var(--space-md);
+      vertical-align: middle;
+    }
+    table.carbon-table th.num,
+    table.carbon-table td.num {
+      text-align: right;
+      font-family: var(--font-label);
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    .badge-cat {
+      display: inline-block;
+      padding: 2px var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      background: var(--surface-container-high);
+      color: var(--on-surface);
+      white-space: nowrap;
+    }
+    .badge-cat.lead {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 500;
+    }
+
+    /* Comparison cards */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+      gap: var(--space-md);
+    }
+    .compare-card {
+      background: var(--surface-container);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .compare-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: var(--rule);
+      padding-bottom: var(--space-xs);
+    }
+    .bar-pair {
+      display: grid;
+      gap: var(--space-xs);
+    }
+    .bar-row {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) 74px;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .bar-track {
+      height: 12px;
+      background: var(--surface-container-high);
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width var(--dur-short) var(--ease-out);
+    }
+
+    /* Conclusions Grid */
+    .conclusion-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-lg);
+    }
+    .conclusion-item {
+      background: var(--surface-container);
+      padding: var(--space-lg);
+      border-top: 2px solid var(--on-surface);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .conclusion-item.highlight-rec {
+      border-top: var(--indicator);
+    }
+    .index-tag {
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 600;
+      color: var(--primary);
+    }
+    .rec-list {
+      margin: 0;
+      padding-left: var(--space-lg);
+      display: grid;
+      gap: var(--space-xs);
+    }
+
+    /* Container Query adaptation */
+    .card-wrapper { container-type: inline-size; }
+    @container (max-width: 460px) {
+      .gender-stat-pair { grid-template-columns: 1fr; }
+    }
+
+    /* Footer */
+    .report-footer {
+      border-top: var(--rule);
+      padding-top: var(--space-lg);
+      padding-bottom: var(--space-xl);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-md);
+      color: var(--on-surface-variant);
+      font-size: 0.875rem;
+    }
+
+    @media (max-width: 920px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-5-7, .split-6-6, .split-8-4, .conclusion-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .page-grid {
+        padding: var(--space-md);
+        gap: var(--space-lg);
+      }
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-grid">
+
+    <!-- HEADER -->
+    <header class="report-header">
+      <div class="header-top">
+        <span class="mono-label">Dự án Thống kê Toán 10 · Báo cáo dữ liệu thực nghiệm</span>
+        <div class="header-actions">
+          <span class="source-tag">Nguồn số liệu: analysis.pdf (n = 45 phiếu hợp lệ)</span>
+          <button type="button" class="btn btn-secondary btn-toggle" id="btn-projector" aria-pressed="false" onclick="toggleProjectorMode()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="1"/><path d="M8 21h8M12 17v4"/></svg>
+            Chế độ màn chiếu
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <h1 class="headline-display">Khám phá dữ liệu: <strong>Mạng xã hội qua lăng kính thống kê</strong></h1>
+        <p class="helper-text" style="margin-top: var(--space-sm); max-width: 72ch;">
+          Phân tích định lượng thói quen, thời lượng sử dụng hàng ngày, nhận thức về lợi ích và rủi ro khi dùng mạng xã hội trên mẫu khảo sát 45 học sinh (16 Nam và 29 Nữ).
+        </p>
+      </div>
+
+      <nav class="nav-strip" aria-label="Điều hướng các phần báo cáo">
+        <button type="button" class="nav-jump" onclick="jumpToSection('sec-overview')">1. Tổng quan &amp; Cơ cấu mẫu</button>
+        <button type="button" class="nav-jump" onclick="jumpToSection('sec-frequency')">2. Tần số Lợi ích &amp; Bất lợi</button>
+        <button type="button" class="nav-jump" onclick="jumpToSection('sec-features')">3. Số đặc trưng Toán 10</button>
+        <button type="button" class="nav-jump" onclick="jumpToSection('sec-gender')">4. Đối chiếu Nam &amp; Nữ</button>
+        <button type="button" class="nav-jump" onclick="jumpToSection('sec-conclusion')">5. Nhận xét &amp; Kết luận</button>
+      </nav>
+    </header>
+
+    <!-- SECTION 1: OVERVIEW & SAMPLE STRUCTURE -->
+    <section id="sec-overview" aria-labelledby="title-overview">
+      <div class="section-head">
+        <div>
+          <span class="mono-label">Phần 01 · Tổng quan &amp; Cơ cấu mẫu</span>
+          <h2 class="section-title" id="title-overview">Quy mô khảo sát và <strong>bức tranh thời lượng sử dụng</strong></h2>
+        </div>
+        <span class="mono-label">Đơn vị thời gian: phút/ngày</span>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" role="region" aria-label="Các chỉ số tổng quan">
+        <article class="kpi-tile key-tile">
+          <span class="mono-label">Cỡ mẫu hợp lệ (n)</span>
+          <div class="kpi-value">45<span class="kpi-unit">phiếu</span></div>
+          <p class="helper-text">Gồm 29 Nữ (64,4%) và 16 Nam (35,6%)</p>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="mono-label">Thời gian trung bình (x̄)</span>
+          <div class="kpi-value">142,33<span class="kpi-unit">phút/ngày</span></div>
+          <p class="helper-text">Tương đương khoảng 2 giờ 22 phút mỗi ngày</p>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="mono-label">Trung vị (Q2)</span>
+          <div class="kpi-value">135<span class="kpi-unit">phút/ngày</span></div>
+          <p class="helper-text">50% học sinh sử dụng từ 135 phút trở xuống</p>
+        </article>
+
+        <article class="kpi-tile">
+          <span class="mono-label">Độ lệch chuẩn mẫu (s)</span>
+          <div class="kpi-value">62,75<span class="kpi-unit">phút</span></div>
+          <p class="helper-text">Biên độ thực tế từ 45 đến 240 phút/ngày</p>
+        </article>
+      </div>
+
+      <div class="split-5-7" style="margin-top: var(--space-lg);">
+        <!-- Left: Gender Structure -->
+        <div class="layer card-wrapper">
+          <h3 class="panel-title">Cơ cấu giới tính mẫu khảo sát</h3>
+          <p class="helper-text">Tỷ lệ học sinh Nữ chiếm gần hai phần ba tổng số phiếu hợp lệ.</p>
+
+          <div class="gender-stack-track" role="img" aria-label="Biểu đồ thanh tỷ lệ giới tính: Nữ 64,4%, Nam 35,6%">
+            <div class="gender-seg-female" style="width: 64.44%;" title="Nữ: 29 phiếu (64,4%)"></div>
+            <div class="gender-seg-male" style="width: 35.56%;" title="Nam: 16 phiếu (35,6%)"></div>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="legend-swatch swatch-purple"></span>Nữ (29 phiếu · 64,4%)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-blue"></span>Nam (16 phiếu · 35,6%)</span>
+          </div>
+
+          <div class="gender-stat-pair">
+            <div class="gender-mini-card female">
+              <span class="mono-label">Nhóm Nữ</span>
+              <div class="kpi-value" style="font-size: 1.75rem; margin: var(--space-xs) 0;">29 <span class="kpi-unit">phiếu</span></div>
+              <p class="helper-text">Chiếm <strong class="mono-num">64,4%</strong> cỡ mẫu</p>
+              <p class="helper-text" style="margin-top: var(--space-xs);">TB: <strong class="mono-num">140,86</strong> phút · s = <strong class="mono-num">60,37</strong></p>
+            </div>
+            <div class="gender-mini-card male">
+              <span class="mono-label">Nhóm Nam</span>
+              <div class="kpi-value" style="font-size: 1.75rem; margin: var(--space-xs) 0;">16 <span class="kpi-unit">phiếu</span></div>
+              <p class="helper-text">Chiếm <strong class="mono-num">35,6%</strong> cỡ mẫu</p>
+              <p class="helper-text" style="margin-top: var(--space-xs);">TB: <strong class="mono-num">145,00</strong> phút · s = <strong class="mono-num">68,80</strong></p>
+            </div>
+          </div>
+
+          <div style="margin-top: var(--space-md);">
+            <button type="button" class="btn btn-secondary" onclick="jumpToSection('sec-gender')">
+              Xem đối chiếu chi tiết Nam &amp; Nữ
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Time Bucket Distribution -->
+        <div class="layer">
+          <div class="controls-row" style="margin-bottom: var(--space-xs);">
+            <div>
+              <h3 class="panel-title">Phân bố thời lượng sử dụng theo khoảng</h3>
+              <p class="helper-text">Nhóm 61–120 phút chiếm tỷ lệ cao nhất (33,3%); không có mẫu vượt quá 240 phút.</p>
+            </div>
+            <div class="tab-bar" role="tablist" aria-label="Đơn vị hiển thị biểu đồ thời gian">
+              <button type="button" class="tab-btn" role="tab" id="tab-time-count" aria-selected="true" onclick="setTimeChartUnit('count')">Số phiếu</button>
+              <button type="button" class="tab-btn" role="tab" id="tab-time-pct" aria-selected="false" onclick="setTimeChartUnit('pct')">Tỷ lệ (%)</button>
+            </div>
+          </div>
+
+          <div class="chart-box" style="min-height: 290px;">
+            <canvas id="chart-time-buckets" aria-label="Biểu đồ phân bố thời lượng sử dụng theo 6 khoảng thời gian"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE FREQUENCY (BENEFITS & DRAWBACKS) -->
+    <section id="sec-frequency" aria-labelledby="title-frequency">
+      <div class="section-head">
+        <div>
+          <span class="mono-label">Phần 02 · Khám phá tần số tương tác</span>
+          <h2 class="section-title" id="title-frequency">Nhận thức về <strong>Lợi ích và Bất lợi</strong> của mạng xã hội</h2>
+        </div>
+        <span class="mono-label">Tỷ lệ tính trên 45 phiếu hợp lệ</span>
+      </div>
+
+      <div class="notice-strip" style="margin-bottom: var(--space-lg);">
+        <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <div>
+          <strong>Giải thích câu hỏi nhiều lựa chọn (Multiple-response):</strong>
+          Trong phiếu khảo sát, mỗi học sinh có thể chọn <em>nhiều</em> lợi ích và <em>nhiều</em> bất lợi cùng lúc. Vì vậy, <strong>tổng số lượt chọn vượt quá 45</strong> (97 lượt chọn ở nhóm Lợi ích; 91 lượt chọn ở nhóm Bất lợi) và <strong>tổng tỷ lệ phần trăm các phương án lớn hơn 100%</strong>. Tỷ lệ mỗi phương án được tính bằng công thức: <span class="mono-num">(Số lượt chọn / 45) × 100%</span>.
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="tab-bar" role="tablist" aria-label="Chọn nhóm tần số hiển thị">
+          <button type="button" class="tab-btn" role="tab" id="freq-tab-both" aria-selected="true" onclick="setFreqView('both')">So sánh song song (Cả hai)</button>
+          <button type="button" class="tab-btn" role="tab" id="freq-tab-benefits" aria-selected="false" onclick="setFreqView('benefits')">Chỉ Lợi ích (4)</button>
+          <button type="button" class="tab-btn" role="tab" id="freq-tab-drawbacks" aria-selected="false" onclick="setFreqView('drawbacks')">Chỉ Bất lợi (4)</button>
+        </div>
+
+        <div class="field-group">
+          <label for="freq-sort" class="mono-label">Thứ tự sắp xếp</label>
+          <select id="freq-sort" class="carbon-select" onchange="setFreqSort(this.value)">
+            <option value="desc">Tần số giảm dần (cao đến thấp)</option>
+            <option value="original">Theo thứ tự câu hỏi gốc</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="freq-panels-grid" class="split-6-6">
+        <!-- Benefits Panel -->
+        <article class="layer" id="panel-benefits">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap;">
+            <h3 class="panel-title">Lợi ích khi sử dụng mạng xã hội</h3>
+            <span class="badge-cat lead">Giải trí dẫn đầu: 73,3%</span>
+          </div>
+          <p class="helper-text">Tổng 97 lượt chọn trên 45 phiếu (trung bình 2,16 lựa chọn/học sinh).</p>
+
+          <div class="chart-box-tall" style="min-height: 270px;">
+            <canvas id="chart-benefits" aria-label="Biểu đồ tần số lựa chọn lợi ích"></canvas>
+          </div>
+
+          <div class="table-scroll" style="margin-top: var(--space-md);">
+            <table class="carbon-table" aria-label="Bảng tần số lợi ích">
+              <thead>
+                <tr>
+                  <th>Phương án lợi ích</th>
+                  <th class="num">Lượt chọn</th>
+                  <th class="num">Tỷ lệ / 45 phiếu</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-benefits"></tbody>
+            </table>
+          </div>
+        </article>
+
+        <!-- Drawbacks Panel -->
+        <article class="layer" id="panel-drawbacks">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap;">
+            <h3 class="panel-title">Bất lợi và rủi ro nhận diện</h3>
+            <span class="badge-cat lead">Đồng dẫn đầu: 55,6%</span>
+          </div>
+          <p class="helper-text">Tổng 91 lượt chọn trên 45 phiếu (trung bình 2,02 lựa chọn/học sinh).</p>
+
+          <div class="chart-box-tall" style="min-height: 270px;">
+            <canvas id="chart-drawbacks" aria-label="Biểu đồ tần số lựa chọn bất lợi"></canvas>
+          </div>
+
+          <div class="table-scroll" style="margin-top: var(--space-md);">
+            <table class="carbon-table" aria-label="Bảng tần số bất lợi">
+              <thead>
+                <tr>
+                  <th>Phương án bất lợi</th>
+                  <th class="num">Lượt chọn</th>
+                  <th class="num">Tỷ lệ / 45 phiếu</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-drawbacks"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SECTION 3: TOAN 10 DESCRIPTIVE STATISTICS -->
+    <section id="sec-features" aria-labelledby="title-features">
+      <div class="section-head">
+        <div>
+          <span class="mono-label">Phần 03 · Các số đặc trưng Toán 10</span>
+          <h2 class="section-title" id="title-features">Đo <strong>xu thế trung tâm</strong> và <strong>độ phân tán</strong> toàn mẫu (n = 45)</h2>
+        </div>
+        <span class="mono-label">Tứ phân vị tính theo QUARTILE.INC</span>
+      </div>
+
+      <!-- Interactive Boxplot & Quartile Inspector -->
+      <div class="layer" style="margin-bottom: var(--space-lg);">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--space-sm);">
+          <div>
+            <h3 class="panel-title">Biểu đồ hộp (Boxplot) trực quan hóa thang đo thời gian toàn mẫu</h3>
+            <p class="helper-text">Nhấp vào từng mốc chỉ số bên dưới hoặc trên biểu đồ để xem ý nghĩa thống kê và công thức Toán 10 tương ứng.</p>
+          </div>
+          <div class="legend-row" style="margin-bottom: 0;">
+            <span class="legend-item"><span class="legend-swatch swatch-blue"></span>Khoảng tứ phân vị (IQR = 110)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-purple"></span>Trung bình (x̄ = 142,33)</span>
+            <span class="legend-item"><span class="legend-swatch swatch-teal"></span>Mốt (Mo = 90 &amp; 240)</span>
+          </div>
+        </div>
+
+        <div class="boxplot-wrap">
+          <svg id="svg-overall-boxplot" class="boxplot-svg" viewBox="0 0 820 205" role="img" aria-label="Biểu đồ hộp và râu của toàn bộ mẫu n = 45 từ Min 45 đến Max 240 phút"></svg>
+        </div>
+
+        <div class="stat-pill-row" role="group" aria-label="Chọn mốc số đặc trưng để giải thích">
+          <button type="button" class="stat-chip" aria-pressed="true" data-stat="q2" onclick="selectStatInspector('q2')">Trung vị Q2 = 135</button>
+          <button type="button" class="stat-chip" aria-pressed="false" data-stat="mean" onclick="selectStatInspector('mean')">Trung bình x̄ = 142,33</button>
+          <button type="button" class="stat-chip" aria-pressed="false" data-stat="iqr" onclick="selectStatInspector('iqr')">IQR = 110 (Q1: 90 → Q3: 200)</button>
+          <button type="button" class="stat-chip" aria-pressed="false" data-stat="range" onclick="selectStatInspector('range')">Khoảng biến thiên R = 195</button>
+          <button type="button" class="stat-chip" aria-pressed="false" data-stat="mode" onclick="selectStatInspector('mode')">Mốt Mo = 90 &amp; 240</button>
+          <button type="button" class="stat-chip" aria-pressed="false" data-stat="sd" onclick="selectStatInspector('sd')">Độ lệch chuẩn mẫu s = 62,75</button>
+        </div>
+
+        <div class="inspector-box" id="stat-inspector-output" aria-live="polite"></div>
+      </div>
+
+      <!-- Full 14-Metric Summary Table -->
+      <div class="layer">
+        <div class="controls-row">
+          <div>
+            <h3 class="panel-title">Bảng tổng hợp đầy đủ các số đặc trưng (n = 45)</h3>
+            <p class="helper-text">Đầy đủ 14 đại lượng thống kê mô tả được tính trực tiếp từ bộ dữ liệu analysis.pdf.</p>
+          </div>
+          <div class="tab-bar" role="tablist" aria-label="Lọc nhóm chỉ số đặc trưng">
+            <button type="button" class="tab-btn" role="tab" id="stat-filter-all" aria-selected="true" onclick="filterStatsTable('all')">Tất cả (14)</button>
+            <button type="button" class="tab-btn" role="tab" id="stat-filter-central" aria-selected="false" onclick="filterStatsTable('central')">Xu thế trung tâm (6)</button>
+            <button type="button" class="tab-btn" role="tab" id="stat-filter-dispersion" aria-selected="false" onclick="filterStatsTable('dispersion')">Độ phân tán (8)</button>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="carbon-table" aria-label="Bảng các số đặc trưng mẫu n = 45">
+            <thead>
+              <tr>
+                <th>Đặc trưng thống kê</th>
+                <th>Nhóm chỉ số</th>
+                <th class="num">Giá trị</th>
+                <th>Ghi chú / Đơn vị</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-overall-stats"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: GENDER COMPARISON FILTER -->
+    <section id="sec-gender" aria-labelledby="title-gender">
+      <div class="section-head">
+        <div>
+          <span class="mono-label">Phần 04 · Bộ lọc so sánh Nam &amp; Nữ</span>
+          <h2 class="section-title" id="title-gender">Đối chiếu <strong>thời lượng trung bình</strong> và <strong>độ ổn định</strong> theo giới tính</h2>
+        </div>
+        <span class="mono-label">Nam (n = 16) vs Nữ (n = 29)</span>
+      </div>
+
+      <div class="controls-row">
+        <div class="tab-bar" role="tablist" aria-label="Bộ lọc nhóm giới tính">
+          <button type="button" class="tab-btn" role="tab" id="g-tab-compare" aria-selected="true" onclick="setGenderFilter('compare')">Đối chiếu Nam &amp; Nữ</button>
+          <button type="button" class="tab-btn" role="tab" id="g-tab-female" aria-selected="false" onclick="setGenderFilter('female')">Tập trung nhóm Nữ (n = 29)</button>
+          <button type="button" class="tab-btn" role="tab" id="g-tab-male" aria-selected="false" onclick="setGenderFilter('male')">Tập trung nhóm Nam (n = 16)</button>
+        </div>
+        <span class="mono-label" id="gender-focus-summary">Đang hiển thị đối chiếu trực tiếp hai nhóm</span>
+      </div>
+
+      <div class="split-8-4">
+        <!-- Left: Boxplot comparison + Grouped chart -->
+        <div style="display: grid; gap: var(--space-lg);">
+          <div class="layer">
+            <h3 class="panel-title">Đối chiếu phân vị và khoảng tứ phân vị (Boxplot Nam vs Nữ)</h3>
+            <p class="helper-text">Cả hai giới đều có Q1 = 90 phút và Trung vị Q2 = 135 phút, nhưng Q3 của Nam (210 phút) cao hơn Nữ (180 phút).</p>
+            <div class="boxplot-wrap">
+              <svg id="svg-gender-boxplot" class="boxplot-svg" viewBox="0 0 760 220" role="img" aria-label="Biểu đồ hộp đối chiếu phân bố thời gian giữa nhóm Nữ và nhóm Nam"></svg>
+            </div>
+          </div>
+
+          <div class="layer">
+            <h3 class="panel-title">So sánh trực quan các chỉ số cốt lõi (phút)</h3>
+            <p class="helper-text">Thời gian trung bình của Nam nhỉnh hơn (+4,14 phút), nhưng độ lệch chuẩn (s) và IQR của Nữ thấp hơn rõ rệt.</p>
+            <div class="chart-box" style="min-height: 290px;">
+              <canvas id="chart-gender-compare" aria-label="Biểu đồ cột nhóm so sánh Trung bình, Q1, Trung vị, Q3, IQR và Độ lệch chuẩn giữa Nam và Nữ"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Key Insight Cards + Delta metrics -->
+        <div style="display: grid; gap: var(--space-md);">
+          <article class="compare-card" style="border-bottom: var(--indicator);">
+            <div class="compare-card-head">
+              <span class="mono-label">Thời lượng trung bình (x̄)</span>
+              <span class="mono-num" style="font-weight: 600; color: var(--primary);">Nam +4,14 phút</span>
+            </div>
+            <div class="bar-pair">
+              <div class="bar-row">
+                <span class="mono-label">Nam</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-mean-male" style="width: 100%; background: var(--data-1);"></div></div>
+                <span class="mono-num" style="text-align: right;">145,00 ph</span>
+              </div>
+              <div class="bar-row">
+                <span class="mono-label">Nữ</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-mean-female" style="width: 97.1%; background: var(--data-2);"></div></div>
+                <span class="mono-num" style="text-align: right;">140,86 ph</span>
+              </div>
+            </div>
+            <p class="helper-text">Mức trung bình hai giới khá sát nhau; Nam cao hơn khoảng 2,9%.</p>
+          </article>
+
+          <article class="compare-card" style="border-bottom: var(--indicator-purple);">
+            <div class="compare-card-head">
+              <span class="mono-label">Độ ổn định (Độ lệch chuẩn s)</span>
+              <span class="mono-num" style="font-weight: 600; color: var(--tertiary);">Nữ ổn định hơn</span>
+            </div>
+            <div class="bar-pair">
+              <div class="bar-row">
+                <span class="mono-label">Nữ</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-sd-female" style="width: 87.7%; background: var(--data-2);"></div></div>
+                <span class="mono-num" style="text-align: right;">60,37 ph</span>
+              </div>
+              <div class="bar-row">
+                <span class="mono-label">Nam</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-sd-male" style="width: 100%; background: var(--data-1);"></div></div>
+                <span class="mono-num" style="text-align: right;">68,80 ph</span>
+              </div>
+            </div>
+            <p class="helper-text">s của Nữ nhỏ hơn Nam <strong>8,43 phút</strong> → thời gian dùng của Nữ ít phân tán và đều đặn hơn.</p>
+          </article>
+
+          <article class="compare-card">
+            <div class="compare-card-head">
+              <span class="mono-label">Khoảng tứ phân vị (IQR)</span>
+              <span class="mono-num" style="font-weight: 600;">Nữ hẹp hơn 30 ph</span>
+            </div>
+            <div class="bar-pair">
+              <div class="bar-row">
+                <span class="mono-label">Nữ</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-iqr-female" style="width: 75%; background: var(--data-2);"></div></div>
+                <span class="mono-num" style="text-align: right;">90 ph</span>
+              </div>
+              <div class="bar-row">
+                <span class="mono-label">Nam</span>
+                <div class="bar-track"><div class="bar-fill" id="bar-iqr-male" style="width: 100%; background: var(--data-1);"></div></div>
+                <span class="mono-num" style="text-align: right;">120 ph</span>
+              </div>
+            </div>
+            <p class="helper-text">50% nhóm giữa của Nữ nằm gọn trong khoảng 90–180 phút, còn Nam trải rộng 90–210 phút.</p>
+          </article>
+
+          <div class="notice-strip notice-positive">
+            <svg class="notice-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            <div style="font-size: 0.875rem;">
+              <strong>Điểm đồng nhất:</strong> Cả Nam và Nữ đều có chung <span class="mono-num">Q1 = 90 phút</span>, <span class="mono-num">Trung vị = 135 phút</span> và <span class="mono-num">R = 195 phút</span>.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full Gender Table -->
+      <div class="layer" style="margin-top: var(--space-lg);">
+        <h3 class="panel-title">Bảng số liệu đối chiếu chi tiết Nam &amp; Nữ</h3>
+        <div class="table-scroll" style="margin-top: var(--space-sm);">
+          <table class="carbon-table" aria-label="Bảng đối chiếu thống kê Nam và Nữ">
+            <thead>
+              <tr>
+                <th>Nhóm mẫu</th>
+                <th class="num">Cỡ mẫu (n)</th>
+                <th class="num">Trung bình</th>
+                <th class="num">Q1</th>
+                <th class="num">Trung vị (Q2)</th>
+                <th class="num">Q3</th>
+                <th class="num">Khoảng biến thiên</th>
+                <th class="num">IQR</th>
+                <th class="num">Độ lệch chuẩn (s)</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-gender-compare"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: CONCLUSIONS & RECOMMENDATIONS -->
+    <section id="sec-conclusion" aria-labelledby="title-conclusion">
+      <div class="section-head">
+        <div>
+          <span class="mono-label">Phần 05 · Nhận xét &amp; Kết luận</span>
+          <h2 class="section-title" id="title-conclusion">Tổng kết quy luật thống kê và <strong>khuyến nghị cho học sinh</strong></h2>
+        </div>
+        <span class="mono-label">Tổng hợp từ dữ liệu n = 45</span>
+      </div>
+
+      <div class="conclusion-grid">
+        <article class="conclusion-item">
+          <span class="index-tag">01 · XU HƯỚNG THỜI LƯỢNG SỬ DỤNG</span>
+          <h3 class="panel-title">Mức sử dụng phổ biến từ 1 đến 4 giờ mỗi ngày</h3>
+          <p class="helper-text" style="color: var(--on-surface);">
+            Thời gian trung bình đạt <strong class="mono-num">142,33 phút/ngày</strong> (~2,4 giờ) và trung vị là <strong class="mono-num">135 phút/ngày</strong>. Có tới <strong class="mono-num">88,9%</strong> học sinh sử dụng trong khoảng 61–240 phút (nhóm 61–120 phút dẫn đầu với 33,3%). Không có học sinh nào vượt quá 240 phút/ngày trong mẫu khảo sát. Phân bố có hai mốc tập trung mạnh (Mốt = <strong class="mono-num">90</strong> và <strong class="mono-num">240</strong> phút).
+          </p>
+        </article>
+
+        <article class="conclusion-item">
+          <span class="index-tag">02 · QUY LUẬT PHÂN TÁN THEO GIỚI TÍNH</span>
+          <h3 class="panel-title">Học sinh Nữ dùng ổn định hơn học sinh Nam</h3>
+          <p class="helper-text" style="color: var(--on-surface);">
+            Trung bình của Nam (<strong class="mono-num">145 phút</strong>) cao hơn nhẹ so với Nữ (<strong class="mono-num">140,86 phút</strong>), trong khi cả hai nhóm đều có cùng Q1 (<strong class="mono-num">90 phút</strong>) và Trung vị (<strong class="mono-num">135 phút</strong>). Tuy nhiên, do độ lệch chuẩn mẫu (<strong class="mono-num">s = 60,37</strong> &lt; <strong class="mono-num">68,80</strong>) và khoảng tứ phân vị (<strong class="mono-num">IQR = 90</strong> &lt; <strong class="mono-num">120</strong>) của Nữ đều nhỏ hơn Nam, mức sử dụng của các bạn Nữ tập trung và ổn định hơn.
+          </p>
+        </article>
+
+        <article class="conclusion-item">
+          <span class="index-tag">03 · ĐỘNG CƠ SỬ DỤNG &amp; RỦI RO AN TOÀN SỐ</span>
+          <h3 class="panel-title">Giải trí dẫn đầu, lo ngại lớn về bảo mật và bắt nạt mạng</h3>
+          <p class="helper-text" style="color: var(--on-surface);">
+            <strong class="mono-num">73,3%</strong> học sinh chọn <em>Giải trí</em> là lợi ích hàng đầu, vượt trên <em>Tìm hiểu thế giới xung quanh</em> (<strong class="mono-num">55,6%</strong>), <em>Thu thập thông tin</em> (<strong class="mono-num">44,4%</strong>) và <em>Kết nối bạn bè</em> (<strong class="mono-num">42,2%</strong>). Ở chiều ngược lại, hơn một nửa mẫu (<strong class="mono-num">55,6%</strong>) lo ngại bị <em>Đánh cắp thông tin cá nhân</em> và <em>Bắt nạt trên Internet</em>, sát nút là nguy cơ tiếp xúc nội dung tiêu cực (<strong class="mono-num">53,3%</strong>).
+          </p>
+        </article>
+
+        <article class="conclusion-item highlight-rec">
+          <span class="index-tag">04 · KHUYẾN NGHỊ SỬ DỤNG HỢP LÝ</span>
+          <h3 class="panel-title">3 hành động thiết thực dành cho học sinh THPT</h3>
+          <ul class="rec-list">
+            <li><strong>Cân bằng thời lượng:</strong> Giữ thời gian giải trí quanh ngưỡng 60–120 phút/ngày, tránh dồn về mốc trần 240 phút gây ảnh hưởng tới giấc ngủ và tự học.</li>
+            <li><strong>Chuyển dịch mục đích:</strong> Tăng cường tận dụng mạng xã hội để thu thập thông tin học tập và tìm hiểu kiến thức thay vì chỉ lướt giải trí thụ động.</li>
+            <li><strong>Bảo vệ an toàn số:</strong> Thiết lập xác thực hai lớp, hạn chế công khai dữ liệu cá nhân và chủ động báo cáo/chặn các hành vi bắt nạt hoặc nội dung tiêu cực.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <footer class="report-footer">
+      <span>Dự án Thống kê Toán 10 · Nguồn dữ liệu: analysis.pdf (cỡ mẫu n = 45 phiếu hợp lệ: 16 Nam, 29 Nữ).</span>
+      <span class="mono-label">Toàn bộ số liệu được kiểm chứng trực tiếp từ tài liệu nguồn</span>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT DATA FROM analysis.pdf (n = 45)
+    // =========================================================================
+    const DATA = {
+      sampleSize: 45,
+      gender: {
+        female: {
+          label: `Nữ`,
+          n: 29,
+          pct: 64.4,
+          mean: 140.86,
+          q1: 90,
+          q2: 135,
+          q3: 180,
+          range: 195,
+          iqr: 90,
+          sd: 60.37,
+          min: 45,
+          max: 240
+        },
+        male: {
+          label: `Nam`,
+          n: 16,
+          pct: 35.6,
+          mean: 145,
+          q1: 90,
+          q2: 135,
+          q3: 210,
+          range: 195,
+          iqr: 120,
+          sd: 68.8,
+          min: 45,
+          max: 240
+        }
+      },
+      timeBuckets: [
+        { label: `0–60 phút`, count: 5, pct: 11.1 },
+        { label: `61–120 phút`, count: 15, pct: 33.3 },
+        { label: `121–180 phút`, count: 12, pct: 26.7 },
+        { label: `181–240 phút`, count: 13, pct: 28.9 },
+        { label: `241–360 phút`, count: 0, pct: 0.0 },
+        { label: `361–1440 phút`, count: 0, pct: 0.0 }
+      ],
+      benefits: [
+        { id: `b1`, shortLabel: `Kết nối bạn bè`, fullLabel: `Kết nối với bạn bè`, count: 19, pct: 42.2 },
+        { id: `b2`, shortLabel: `Giải trí`, fullLabel: `Giải trí`, count: 33, pct: 73.3, lead: true },
+        { id: `b3`, shortLabel: `Thu thập thông tin`, fullLabel: `Thu thập thông tin`, count: 20, pct: 44.4 },
+        { id: `b4`, shortLabel: `Tìm hiểu thế giới`, fullLabel: `Tìm hiểu thế giới xung quanh`, count: 25, pct: 55.6 }
+      ],
+      drawbacks: [
+        { id: `d1`, shortLabel: `Nội dung tiêu cực`, fullLabel: `Có nguy cơ tiếp xúc với những bài viết, hình ảnh, video, ý kiến tiêu cực, không thích hợp`, count: 24, pct: 53.3 },
+        { id: `d2`, shortLabel: `Đánh cắp thông tin`, fullLabel: `Thông tin cá nhân bị đánh cắp`, count: 25, pct: 55.6, lead: true },
+        { id: `d3`, shortLabel: `Bắt nạt trên Internet`, fullLabel: `Có thể bị bắt nạt trên Internet`, count: 25, pct: 55.6, lead: true },
+        { id: `d4`, shortLabel: `Mất thời gian`, fullLabel: `Mất thời gian sử dụng Internet`, count: 17, pct: 37.8 }
+      ],
+      overallStats: [
+        { name: `Cỡ mẫu n`, cat: `central`, catLabel: `Quy mô mẫu`, val: `45`, note: `phiếu hợp lệ`, highlight: false },
+        { name: `Giá trị nhỏ nhất (Min)`, cat: `dispersion`, catLabel: `Biên độ`, val: `45`, note: `phút/ngày`, highlight: false },
+        { name: `Tứ phân vị thứ nhất (Q1)`, cat: `central`, catLabel: `Vị trí phân vị`, val: `90`, note: `phút/ngày; QUARTILE.INC`, highlight: false },
+        { name: `Trung bình cộng (x̄)`, cat: `central`, catLabel: `Xu thế trung tâm`, val: `142,33`, note: `phút/ngày`, highlight: true },
+        { name: `Trung vị (Q2)`, cat: `central`, catLabel: `Xu thế trung tâm`, val: `135`, note: `phút/ngày`, highlight: true },
+        { name: `Tứ phân vị thứ ba (Q3)`, cat: `central`, catLabel: `Vị trí phân vị`, val: `200`, note: `phút/ngày; QUARTILE.INC`, highlight: false },
+        { name: `Mốt (Mo)`, cat: `central`, catLabel: `Xu thế trung tâm`, val: `90; 240`, note: `phút/ngày (hai giá trị phổ biến nhất)`, highlight: false },
+        { name: `Giá trị lớn nhất (Max)`, cat: `dispersion`, catLabel: `Biên độ`, val: `240`, note: `phút/ngày`, highlight: false },
+        { name: `Khoảng biến thiên (R)`, cat: `dispersion`, catLabel: `Độ phân tán`, val: `195`, note: `phút (R = Max − Min = 240 − 45)`, highlight: false },
+        { name: `Khoảng tứ phân vị (IQR)`, cat: `dispersion`, catLabel: `Độ phân tán`, val: `110`, note: `phút (IQR = Q3 − Q1 = 200 − 90)`, highlight: true },
+        { name: `Phương sai mẫu (s²)`, cat: `dispersion`, catLabel: `Độ phân tán`, val: `3937,05`, note: `phút²; mẫu n − 1`, highlight: false },
+        { name: `Độ lệch chuẩn mẫu (s)`, cat: `dispersion`, catLabel: `Độ phân tán`, val: `62,75`, note: `phút; mẫu n − 1`, highlight: true },
+        { name: `Phương sai tổng thể (σ²)`, cat: `dispersion`, catLabel: `Độ phân tán`, val: `3849,56`, note: `phút²; chia n`, highlight: false },
+        { name: `Độ lệch chuẩn tổng thể (σ)`, cat: `dispersion`, catLabel: `Độ phân tán`, val: `62,04`, note: `phút; chia n`, highlight: false }
+      ],
+      statInspectorDetails: {
+        q2: {
+          title: `Trung vị Q2 = 135 phút/ngày`,
+          formula: `Vị trí phần tử thứ (45 + 1) / 2 = 23 khi sắp xếp mẫu tăng dần`,
+          meaning: `Một nửa số học sinh được khảo sát (50%) sử dụng mạng xã hội từ 135 phút/ngày trở xuống, và nửa còn lại từ 135 phút/ngày trở lên. Trung vị ít bị ảnh hưởng bởi các giá trị cực đoan hơn số trung bình.`
+        },
+        mean: {
+          title: `Số trung bình x̄ = 142,33 phút/ngày`,
+          formula: `x̄ = (x₁ + x₂ + ... + x₄₅) / 45 = 142,33 phút`,
+          meaning: `Trung bình cộng cao hơn trung vị (142,33 > 135) phản ánh nhóm học sinh sử dụng ở mức cao (181–240 phút chiếm 28,9%) kéo giá trị trung bình lên nhẹ.`
+        },
+        iqr: {
+          title: `Khoảng tứ phân vị IQR = 110 phút (Q1 = 90 → Q3 = 200)`,
+          formula: `ΔQ = IQR = Q3 − Q1 = 200 − 90 = 110 phút`,
+          meaning: `50% số học sinh nằm ở vùng trung tâm của mẫu có thời lượng sử dụng dao động trong khoảng từ 90 đến 200 phút mỗi ngày (1,5 đến 3,3 giờ).`
+        },
+        range: {
+          title: `Khoảng biến thiên R = 195 phút (Min = 45 → Max = 240)`,
+          formula: `R = Max − Min = 240 − 45 = 195 phút`,
+          meaning: `Chênh lệch giữa học sinh dùng nhiều nhất (4 giờ/ngày) và ít nhất (45 phút/ngày) là 195 phút. Không có giá trị ngoại lai vượt ngưỡng 240 phút.`
+        },
+        mode: {
+          title: `Mốt Mo = 90 phút và 240 phút`,
+          formula: `Hai giá trị xuất hiện với tần số cao nhất trong 45 phiếu hợp lệ`,
+          meaning: `Mẫu dữ liệu mang tính hai đỉnh: một nhóm học sinh duy trì thói quen 1,5 giờ/ngày (90 phút) và một nhóm khác tập trung ở mức trần 4 giờ/ngày (240 phút).`
+        },
+        sd: {
+          title: `Độ lệch chuẩn mẫu s = 62,75 phút (s² = 3937,05)`,
+          formula: `s = √[ Σ(xᵢ − x̄)² / (n − 1) ] ≈ 62,75 phút`,
+          meaning: `Đo mức độ phân tán trung bình quanh giá trị 142,33 phút. Độ lệch chuẩn lớn (khoảng 1 giờ) cho thấy thói quen dùng mạng xã hội giữa các học sinh khá đa dạng.`
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. THEME TOKENS READER (NO HARDCODED HEX OUTSIDE :root)
+    // =========================================================================
+    function getToken(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function getThemeColors() {
+      return {
+        primary: getToken('--data-1'),
+        purple: getToken('--data-2'),
+        teal: getToken('--data-3'),
+        magenta: getToken('--data-4'),
+        gray: getToken('--data-context'),
+        text: getToken('--on-surface'),
+        muted: getToken('--on-surface-variant'),
+        grid: getToken('--outline-variant'),
+        outline: getToken('--outline'),
+        bg: getToken('--background'),
+        surface: getToken('--surface-container'),
+        primaryContainer: getToken('--primary-container')
+      };
+    }
+
+    // =========================================================================
+    // 3. STATE
+    // =========================================================================
+    const state = {
+      timeUnit: `count`,
+      freqView: `both`,
+      freqSort: `desc`,
+      statFilter: `all`,
+      activeStatKey: `q2`,
+      genderFilter: `compare`,
+      charts: {
+        time: null,
+        benefits: null,
+        drawbacks: null,
+        genderCompare: null
+      }
+    };
+
+    // =========================================================================
+    // 4. CHART.JS DIRECT VALUE LABEL PLUGIN
+    // =========================================================================
+    const directLabelPlugin = {
+      id: `directLabelPlugin`,
+      afterDatasetsDraw: function(chart) {
+        const ctx = chart.ctx;
+        const opts = chart.options.plugins.directLabels;
+        if (!opts || !opts.enabled) return;
+        const colors = getThemeColors();
+        ctx.save();
+        ctx.font = `500 12px "IBM Plex Mono", monospace`;
+        ctx.fillStyle = colors.text;
+
+        chart.data.datasets.forEach(function(dataset, dsIdx) {
+          const meta = chart.getDatasetMeta(dsIdx);
+          if (meta.hidden) return;
+          meta.data.forEach(function(bar, idx) {
+            const val = dataset.data[idx];
+            if (val === null || val === undefined) return;
+            const formatted = opts.formatter ? opts.formatter(val, idx, dsIdx) : String(val);
+            if (chart.options.indexAxis === `y`) {
+              ctx.textAlign = `left`;
+              ctx.textBaseline = `middle`;
+              ctx.fillText(formatted, bar.x + 6, bar.y);
+            } else {
+              ctx.textAlign = `center`;
+              ctx.textBaseline = `bottom`;
+              ctx.fillText(formatted, bar.x, bar.y - 5);
+            }
+          });
+        });
+        ctx.restore();
+      }
+    };
+
+    if (typeof Chart !== `undefined`) {
+      Chart.register(directLabelPlugin);
+    }
+
+    // =========================================================================
+    // 5. NAVIGATION & PROJECTOR MODE
+    // =========================================================================
+    function jumpToSection(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: `smooth`, block: `start` });
+      }
+    }
+
+    function toggleProjectorMode() {
+      const root = document.documentElement;
+      const btn = document.getElementById(`btn-projector`);
+      const isOn = root.classList.toggle(`projector-mode`);
+      if (btn) {
+        btn.setAttribute(`aria-pressed`, isOn ? `true` : `false`);
+      }
+    }
+
+    // =========================================================================
+    // 6. SECTION 1: TIME DISTRIBUTION CHART
+    // =========================================================================
+    function renderTimeBucketChart() {
+      const canvas = document.getElementById(`chart-time-buckets`);
+      if (!canvas || typeof Chart === `undefined`) return;
+      const colors = getThemeColors();
+      const isCount = state.timeUnit === `count`;
+      const values = DATA.timeBuckets.map(function(b) { return isCount ? b.count : b.pct; });
+      const bgColors = DATA.timeBuckets.map(function(b) {
+        return b.count === 15 ? colors.primary : (b.count > 0 ? colors.purple : colors.gray);
+      });
+
+      if (state.charts.time) {
+        state.charts.time.destroy();
+      }
+
+      state.charts.time = new Chart(canvas.getContext(`2d`), {
+        type: `bar`,
+        data: {
+          labels: DATA.timeBuckets.map(function(b) { return b.label; }),
+          datasets: [{
+            label: isCount ? `Số phiếu` : `Tỷ lệ (%)`,
+            data: values,
+            backgroundColor: bgColors,
+            borderWidth: 0,
+            barPercentage: 0.68
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24, right: 12, left: 4, bottom: 0 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: colors.bg,
+              titleColor: colors.text,
+              bodyColor: colors.text,
+              borderColor: colors.outline,
+              borderWidth: 1,
+              cornerRadius: 0,
+              callbacks: {
+                label: function(ctx) {
+                  const b = DATA.timeBuckets[ctx.dataIndex];
+                  return ` ${b.count} phiếu (${String(b.pct).replace(`.`, `,`)}%)`;
+                }
+              }
+            },
+            directLabels: {
+              enabled: true,
+              formatter: function(v, idx) {
+                const b = DATA.timeBuckets[idx];
+                return isCount ? `${b.count} (${String(b.pct).replace(`.`, `,`)}%)` : `${String(b.pct).replace(`.`, `,`)}%`;
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: colors.outline },
+              ticks: {
+                color: colors.muted,
+                font: { family: `"IBM Plex Mono", monospace`, size: 11 }
+              }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: isCount ? 18 : 40,
+              grid: { color: colors.grid },
+              border: { display: false },
+              ticks: {
+                color: colors.muted,
+                font: { family: `"IBM Plex Mono", monospace`, size: 11 },
+                callback: function(v) { return isCount ? v : `${v}%`; }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function setTimeChartUnit(unit) {
+      state.timeUnit = unit;
+      const btnCount = document.getElementById(`tab-time-count`);
+      const btnPct = document.getElementById(`tab-time-pct`);
+      if (btnCount) btnCount.setAttribute(`aria-selected`, unit === `count` ? `true` : `false`);
+      if (btnPct) btnPct.setAttribute(`aria-selected`, unit === `pct` ? `true` : `false`);
+      renderTimeBucketChart();
+    }
+
+    // =========================================================================
+    // 7. SECTION 2: BENEFITS & DRAWBACKS FREQUENCY
+    // =========================================================================
+    function getSortedItems(list) {
+      const copy = list.slice();
+      if (state.freqSort === `desc`) {
+        copy.sort(function(a, b) { return b.count - a.count; });
+      }
+      return copy;
+    }
+
+    function renderHorizontalFreqChart(canvasId, existingChart, items, accentColor, leadColor) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || typeof Chart === `undefined`) return null;
+      const colors = getThemeColors();
+      if (existingChart) existingChart.destroy();
+
+      return new Chart(canvas.getContext(`2d`), {
+        type: `bar`,
+        data: {
+          labels: items.map(function(it) { return it.shortLabel; }),
+          datasets: [{
+            data: items.map(function(it) { return it.pct; }),
+            backgroundColor: items.map(function(it) { return it.lead ? leadColor : accentColor; }),
+            borderWidth: 0,
+            barPercentage: 0.62
+          }]
+        },
+        options: {
+          indexAxis: `y`,
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 92, top: 6, bottom: 0, left: 0 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: colors.bg,
+              titleColor: colors.text,
+              bodyColor: colors.text,
+              borderColor: colors.outline,
+              borderWidth: 1,
+              cornerRadius: 0,
+              callbacks: {
+                title: function(ctx) {
+                  const idx = ctx[0].dataIndex;
+                  return items[idx].fullLabel;
+                },
+                label: function(ctx) {
+                  const it = items[ctx.dataIndex];
+                  return ` ${it.count}/45 phiếu (${String(it.pct).replace(`.`, `,`)}%)`;
+                }
+              }
+            },
+            directLabels: {
+              enabled: true,
+              formatter: function(v, idx) {
+                const it = items[idx];
+                return `${it.count} (${String(it.pct).replace(`.`, `,`)}%)`;
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              max: 85,
+              grid: { color: colors.grid },
+              border: { color: colors.outline },
+              ticks: {
+                color: colors.muted,
+                font: { family: `"IBM Plex Mono", monospace`, size: 11 },
+                callback: function(v) { return `${v}%`; }
+              }
+            },
+            y: {
+              grid: { display: false },
+              border: { display: false },
+              ticks: {
+                color: colors.text,
+                font: { family: `"IBM Plex Sans", sans-serif`, size: 12, weight: `500` }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderFreqTables(sortedBenefits, sortedDrawbacks) {
+      const tbB = document.getElementById(`tbody-benefits`);
+      const tbD = document.getElementById(`tbody-drawbacks`);
+      if (tbB) {
+        tbB.innerHTML = sortedBenefits.map(function(it) {
+          const badge = it.lead ? `<span class="badge-cat lead" style="margin-left: var(--space-xs);">Dẫn đầu</span>` : ``;
+          return `<tr class="${it.lead ? `is-highlighted` : ``}">
+            <td>${it.fullLabel}${badge}</td>
+            <td class="num">${it.count}</td>
+            <td class="num">${String(it.pct).replace(`.`, `,`)}%</td>
+          </tr>`;
+        }).join(``);
+      }
+      if (tbD) {
+        tbD.innerHTML = sortedDrawbacks.map(function(it) {
+          const badge = it.lead ? `<span class="badge-cat lead" style="margin-left: var(--space-xs);">Đồng dẫn đầu</span>` : ``;
+          return `<tr class="${it.lead ? `is-highlighted` : ``}">
+            <td>${it.fullLabel}${badge}</td>
+            <td class="num">${it.count}</td>
+            <td class="num">${String(it.pct).replace(`.`, `,`)}%</td>
+          </tr>`;
+        }).join(``);
+      }
+    }
+
+    function renderFrequencySection() {
+      const colors = getThemeColors();
+      const sortedBenefits = getSortedItems(DATA.benefits);
+      const sortedDrawbacks = getSortedItems(DATA.drawbacks);
+
+      const panelB = document.getElementById(`panel-benefits`);
+      const panelD = document.getElementById(`panel-drawbacks`);
+      const grid = document.getElementById(`freq-panels-grid`);
+
+      if (panelB && panelD && grid) {
+        if (state.freqView === `both`) {
+          panelB.style.display = `block`;
+          panelD.style.display = `block`;
+          grid.className = `split-6-6`;
+        } else if (state.freqView === `benefits`) {
+          panelB.style.display = `block`;
+          panelD.style.display = `none`;
+          grid.className = ``;
+        } else {
+          panelB.style.display = `none`;
+          panelD.style.display = `block`;
+          grid.className = ``;
+        }
+      }
+
+      if (state.freqView !== `drawbacks`) {
+        state.charts.benefits = renderHorizontalFreqChart(
+          `chart-benefits`,
+          state.charts.benefits,
+          sortedBenefits,
+          colors.gray,
+          colors.primary
+        );
+      }
+      if (state.freqView !== `benefits`) {
+        state.charts.drawbacks = renderHorizontalFreqChart(
+          `chart-drawbacks`,
+          state.charts.drawbacks,
+          sortedDrawbacks,
+          colors.gray,
+          colors.purple
+        );
+      }
+      renderFreqTables(sortedBenefits, sortedDrawbacks);
+    }
+
+    function setFreqView(view) {
+      state.freqView = view;
+      const map = { both: `freq-tab-both`, benefits: `freq-tab-benefits`, drawbacks: `freq-tab-drawbacks` };
+      Object.keys(map).forEach(function(k) {
+        const btn = document.getElementById(map[k]);
+        if (btn) btn.setAttribute(`aria-selected`, k === view ? `true` : `false`);
+      });
+      renderFrequencySection();
+    }
+
+    function setFreqSort(sortMode) {
+      state.freqSort = sortMode;
+      renderFrequencySection();
+    }
+
+    // =========================================================================
+    // 8. SECTION 3: OVERALL BOXPLOT SVG & TABLE
+    // =========================================================================
+    function renderOverallBoxplot() {
+      const svg = document.getElementById(`svg-overall-boxplot`);
+      if (!svg) return;
+      const colors = getThemeColors();
+
+      // Axis scale: 0 to 270 mapped to x=60..760
+      function xPos(val) {
+        return 60 + (val / 260) * 700;
+      }
+
+      const xMin = xPos(45);
+      const xQ1 = xPos(90);
+      const xQ2 = xPos(135);
+      const xMean = xPos(142.33);
+      const xQ3 = xPos(200);
+      const xMax = xPos(240);
+
+      const ticks = [0, 45, 90, 135, 180, 200, 240];
+      const ticksMarkup = ticks.map(function(t) {
+        const x = xPos(t);
+        return `
+          <line x1="${x}" y1="40" x2="${x}" y2="152" stroke="${colors.grid}" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="${x}" y1="152" x2="${x}" y2="158" stroke="${colors.outline}" stroke-width="1.5" />
+          <text x="${x}" y="176" text-anchor="middle" fill="${colors.muted}" font-family="IBM Plex Mono, monospace" font-size="12">${t}</text>
+        `;
+      }).join(``);
+
+      const activeKey = state.activeStatKey;
+      const iqrFill = activeKey === `iqr` ? colors.primary : colors.primaryContainer;
+      const iqrOpacity = activeKey === `iqr` ? `0.4` : `0.85`;
+
+      svg.innerHTML = `
+        <!-- Axis baseline -->
+        ${ticksMarkup}
+        <line x1="60" y1="152" x2="760" y2="152" stroke="${colors.outline}" stroke-width="1.5" />
+        <text x="760" y="196" text-anchor="end" fill="${colors.muted}" font-family="IBM Plex Mono, monospace" font-size="11">Đơn vị: phút/ngày (n = 45)</text>
+
+        <!-- Range bracket (R = 195) -->
+        <g style="cursor: pointer;" onclick="selectStatInspector('range')">
+          <line x1="${xMin}" y1="132" x2="${xMax}" y2="132" stroke="${activeKey === `range` ? colors.primary : colors.outline}" stroke-width="${activeKey === `range` ? `2.5` : `1.2`}" />
+          <line x1="${xMin}" y1="126" x2="${xMin}" y2="136" stroke="${colors.outline}" stroke-width="1.5" />
+          <line x1="${xMax}" y1="126" x2="${xMax}" y2="136" stroke="${colors.outline}" stroke-width="1.5" />
+          <text x="${(xMin + xMax) / 2}" y="146" text-anchor="middle" fill="${colors.muted}" font-family="IBM Plex Mono, monospace" font-size="11">Khoảng biến thiên R = 195 phút</text>
+        </g>
+
+        <!-- Whiskers -->
+        <line x1="${xMin}" y1="82" x2="${xQ1}" y2="82" stroke="${colors.text}" stroke-width="2" />
+        <line x1="${xQ3}" y1="82" x2="${xMax}" y2="82" stroke="${colors.text}" stroke-width="2" />
+        <line x1="${xMin}" y1="66" x2="${xMin}" y2="98" stroke="${colors.text}" stroke-width="2.5" />
+        <line x1="${xMax}" y1="66" x2="${xMax}" y2="98" stroke="${colors.text}" stroke-width="2.5" />
+
+        <!-- IQR Box (Q1 to Q3) -->
+        <rect x="${xQ1}" y="54" width="${xQ3 - xQ1}" height="56" fill="${iqrFill}" fill-opacity="${iqrOpacity}" stroke="${colors.primary}" stroke-width="2" style="cursor: pointer;" onclick="selectStatInspector('iqr')" />
+
+        <!-- Median Q2 line -->
+        <line x1="${xQ2}" y1="50" x2="${xQ2}" y2="114" stroke="${colors.text}" stroke-width="3.5" style="cursor: pointer;" onclick="selectStatInspector('q2')" />
+
+        <!-- Mean diamond -->
+        <polygon points="${xMean},72 ${xMean + 9},82 ${xMean},92 ${xMean - 9},82" fill="${colors.purple}" stroke="${colors.bg}" stroke-width="1.5" style="cursor: pointer;" onclick="selectStatInspector('mean')" />
+
+        <!-- Mode markers -->
+        <circle cx="${xQ1}" cy="112" r="5" fill="${colors.teal}" style="cursor: pointer;" onclick="selectStatInspector('mode')" />
+        <circle cx="${xMax}" cy="112" r="5" fill="${colors.teal}" style="cursor: pointer;" onclick="selectStatInspector('mode')" />
+
+        <!-- Top Direct Annotations -->
+        <text x="${xMin}" y="30" text-anchor="middle" fill="${colors.text}" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">Min: 45</text>
+        <text x="${xQ1}" y="30" text-anchor="middle" fill="${colors.primary}" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">Q1: 90</text>
+        <text x="${xQ2 - 6}" y="30" text-anchor="end" fill="${colors.text}" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">Q2: 135</text>
+        <text x="${xMean + 8}" y="30" text-anchor="start" fill="${colors.purple}" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">x̄: 142,33</text>
+        <text x="${xQ3}" y="30" text-anchor="middle" fill="${colors.primary}" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">Q3: 200</text>
+        <text x="${xMax}" y="30" text-anchor="middle" fill="${colors.text}" font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">Max: 240</text>
+
+        <!-- Mode text -->
+        <text x="${xQ1}" y="128" text-anchor="middle" fill="${colors.teal}" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">Mo</text>
+        <text x="${xMax}" y="128" text-anchor="middle" fill="${colors.teal}" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">Mo</text>
+      `;
+    }
+
+    function selectStatInspector(key) {
+      state.activeStatKey = key;
+      const buttons = document.querySelectorAll(`.stat-chip`);
+      buttons.forEach(function(btn) {
+        btn.setAttribute(`aria-pressed`, btn.dataset.stat === key ? `true` : `false`);
+      });
+
+      const info = DATA.statInspectorDetails[key];
+      const box = document.getElementById(`stat-inspector-output`);
+      if (box && info) {
+        box.innerHTML = `
+          <div style="display: grid; gap: var(--space-xs);">
+            <strong style="font-size: 1rem;">${info.title}</strong>
+            <div class="mono-label" style="text-transform: none; letter-spacing: 0; color: var(--primary);">Công thức / Cách xác định: ${info.formula}</div>
+            <p class="helper-text" style="color: var(--on-surface);">${info.meaning}</p>
+          </div>
+        `;
+      }
+      renderOverallBoxplot();
+    }
+
+    function renderStatsTable() {
+      const tbody = document.getElementById(`tbody-overall-stats`);
+      if (!tbody) return;
+      const rows = DATA.overallStats.filter(function(r) {
+        return state.statFilter === `all` || r.cat === state.statFilter;
+      });
+      tbody.innerHTML = rows.map(function(r) {
+        return `<tr class="${r.highlight ? `is-highlighted` : ``}">
+          <td><strong>${r.name}</strong></td>
+          <td><span class="badge-cat ${r.highlight ? `lead` : ``}">${r.catLabel}</span></td>
+          <td class="num">${r.val}</td>
+          <td class="helper-text">${r.note}</td>
+        </tr>`;
+      }).join(``);
+    }
+
+    function filterStatsTable(filter) {
+      state.statFilter = filter;
+      const map = { all: `stat-filter-all`, central: `stat-filter-central`, dispersion: `stat-filter-dispersion` };
+      Object.keys(map).forEach(function(k) {
+        const btn = document.getElementById(map[k]);
+        if (btn) btn.setAttribute(`aria-selected`, k === filter ? `true` : `false`);
+      });
+      renderStatsTable();
+    }
+
+    // =========================================================================
+    // 9. SECTION 4: GENDER COMPARISON (BOXPLOT + CHART + TABLE)
+    // =========================================================================
+    function renderGenderBoxplot() {
+      const svg = document.getElementById(`svg-gender-boxplot`);
+      if (!svg) return;
+      const colors = getThemeColors();
+      const f = DATA.gender.female;
+      const m = DATA.gender.male;
+
+      function xPos(val) {
+        return 100 + (val / 260) * 620;
+      }
+
+      const ticks = [0, 45, 90, 135, 180, 210, 240];
+      const ticksMarkup = ticks.map(function(t) {
+        const x = xPos(t);
+        return `
+          <line x1="${x}" y1="22" x2="${x}" y2="178" stroke="${colors.grid}" stroke-width="1" stroke-dasharray="3 3" />
+          <line x1="${x}" y1="178" x2="${x}" y2="184" stroke="${colors.outline}" stroke-width="1.5" />
+          <text x="${x}" y="202" text-anchor="middle" fill="${colors.muted}" font-family="IBM Plex Mono, monospace" font-size="12">${t}</text>
+        `;
+      }).join(``);
+
+      const fOpacity = state.genderFilter === `male` ? `0.25` : `1`;
+      const mOpacity = state.genderFilter === `female` ? `0.25` : `1`;
+
+      function buildRow(row, yCenter, color, opacity) {
+        const xMin = xPos(row.min);
+        const xQ1 = xPos(row.q1);
+        const xQ2 = xPos(row.q2);
+        const xMean = xPos(row.mean);
+        const xQ3 = xPos(row.q3);
+        const xMax = xPos(row.max);
+        return `
+          <g opacity="${opacity}">
+            <text x="12" y="${yCenter + 4}" fill="${colors.text}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600">${row.label} (n=${row.n})</text>
+            <line x1="${xMin}" y1="${yCenter}" x2="${xQ1}" y2="${yCenter}" stroke="${colors.text}" stroke-width="1.8" />
+            <line x1="${xQ3}" y1="${yCenter}" x2="${xMax}" y2="${yCenter}" stroke="${colors.text}" stroke-width="1.8" />
+            <line x1="${xMin}" y1="${yCenter - 12}" x2="${xMin}" y2="${yCenter + 12}" stroke="${colors.text}" stroke-width="2" />
+            <line x1="${xMax}" y1="${yCenter - 12}" x2="${xMax}" y2="${yCenter + 12}" stroke="${colors.text}" stroke-width="2" />
+            <rect x="${xQ1}" y="${yCenter - 18}" width="${xQ3 - xQ1}" height="36" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2.2" />
+            <line x1="${xQ2}" y1="${yCenter - 20}" x2="${xQ2}" y2="${yCenter + 20}" stroke="${colors.text}" stroke-width="3" />
+            <polygon points="${xMean},${yCenter - 8} ${xMean + 8},${yCenter} ${xMean},${yCenter + 8} ${xMean - 8},${yCenter}" fill="${color}" stroke="${colors.bg}" stroke-width="1.2" />
+            <text x="${xQ3 + 6}" y="${yCenter - 22}" fill="${color}" font-family="IBM Plex Mono, monospace" font-size="11" font-weight="600">Q3=${row.q3} · IQR=${row.iqr}</text>
+            <text x="${xMean}" y="${yCenter + 31}" text-anchor="middle" fill="${colors.muted}" font-family="IBM Plex Mono, monospace" font-size="11">x̄=${String(row.mean).replace(`.`, `,`)} · s=${String(row.sd).replace(`.`, `,`)}</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = `
+        ${ticksMarkup}
+        <line x1="100" y1="178" x2="720" y2="178" stroke="${colors.outline}" stroke-width="1.5" />
+        ${buildRow(f, 62, colors.purple, fOpacity)}
+        ${buildRow(m, 134, colors.primary, mOpacity)}
+        <text x="720" y="216" text-anchor="end" fill="${colors.muted}" font-family="IBM Plex Mono, monospace" font-size="11">Thang thời gian (phút/ngày) · Hình thoi = Trung bình (x̄)</text>
+      `;
+    }
+
+    function renderGenderCompareChart() {
+      const canvas = document.getElementById(`chart-gender-compare`);
+      if (!canvas || typeof Chart === `undefined`) return;
+      const colors = getThemeColors();
+      const f = DATA.gender.female;
+      const m = DATA.gender.male;
+
+      const labels = [`Trung bình`, `Q1`, `Trung vị (Q2)`, `Q3`, `IQR`, `Độ lệch chuẩn (s)`];
+      const maleData = [m.mean, m.q1, m.q2, m.q3, m.iqr, m.sd];
+      const femaleData = [f.mean, f.q1, f.q2, f.q3, f.iqr, f.sd];
+
+      const datasets = [];
+      if (state.genderFilter !== `female`) {
+        datasets.push({
+          label: `Nam (n = 16)`,
+          data: maleData,
+          backgroundColor: colors.primary,
+          barPercentage: 0.78
+        });
+      }
+      if (state.genderFilter !== `male`) {
+        datasets.push({
+          label: `Nữ (n = 29)`,
+          data: femaleData,
+          backgroundColor: colors.purple,
+          barPercentage: 0.78
+        });
+      }
+
+      if (state.charts.genderCompare) {
+        state.charts.genderCompare.destroy();
+      }
+
+      state.charts.genderCompare = new Chart(canvas.getContext(`2d`), {
+        type: `bar`,
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24, right: 8, left: 4, bottom: 0 } },
+          plugins: {
+            legend: {
+              display: true,
+              position: `top`,
+              align: `start`,
+              labels: {
+                boxWidth: 12,
+                boxHeight: 12,
+                color: colors.text,
+                font: { family: `"IBM Plex Sans", sans-serif`, size: 12, weight: `500` }
+              }
+            },
+            tooltip: {
+              backgroundColor: colors.bg,
+              titleColor: colors.text,
+              bodyColor: colors.text,
+              borderColor: colors.outline,
+              borderWidth: 1,
+              cornerRadius: 0,
+              callbacks: {
+                label: function(ctx) {
+                  return ` ${ctx.dataset.label}: ${String(ctx.raw).replace(`.`, `,`)} phút`;
+                }
+              }
+            },
+            directLabels: {
+              enabled: true,
+              formatter: function(v) { return String(v).replace(`.`, `,`); }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              border: { color: colors.outline },
+              ticks: {
+                color: colors.text,
+                font: { family: `"IBM Plex Sans", sans-serif`, size: 12 }
+              }
+            },
+            y: {
+              beginAtZero: true,
+              suggestedMax: 240,
+              grid: { color: colors.grid },
+              border: { display: false },
+              ticks: {
+                color: colors.muted,
+                font: { family: `"IBM Plex Mono", monospace`, size: 11 }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderGenderTable() {
+      const tbody = document.getElementById(`tbody-gender-compare`);
+      if (!tbody) return;
+      const rows = [];
+      if (state.genderFilter !== `male`) rows.push(DATA.gender.female);
+      if (state.genderFilter !== `female`) rows.push(DATA.gender.male);
+
+      tbody.innerHTML = rows.map(function(g) {
+        return `<tr class="${state.genderFilter !== `compare` ? `is-highlighted` : ``}">
+          <td><strong>${g.label}</strong> <span class="helper-text">(${String(g.pct).replace(`.`, `,`)}%)</span></td>
+          <td class="num">${g.n}</td>
+          <td class="num">${String(g.mean).replace(`.`, `,`)}</td>
+          <td class="num">${g.q1}</td>
+          <td class="num">${g.q2}</td>
+          <td class="num">${g.q3}</td>
+          <td class="num">${g.range}</td>
+          <td class="num">${g.iqr}</td>
+          <td class="num">${String(g.sd).replace(`.`, `,`)}</td>
+        </tr>`;
+      }).join(``);
+    }
+
+    function setGenderFilter(mode) {
+      state.genderFilter = mode;
+      const map = { compare: `g-tab-compare`, female: `g-tab-female`, male: `g-tab-male` };
+      Object.keys(map).forEach(function(k) {
+        const btn = document.getElementById(map[k]);
+        if (btn) btn.setAttribute(`aria-selected`, k === mode ? `true` : `false`);
+      });
+
+      const summaryEl = document.getElementById(`gender-focus-summary`);
+      if (summaryEl) {
+        if (mode === `compare`) summaryEl.textContent = `Đang hiển thị đối chiếu trực tiếp hai nhóm`;
+        else if (mode === `female`) summaryEl.textContent = `Đang lọc tập trung nhóm Nữ (n = 29 · 64,4%)`;
+        else summaryEl.textContent = `Đang lọc tập trung nhóm Nam (n = 16 · 35,6%)`;
+      }
+
+      const maleBarIds = [`bar-mean-male`, `bar-sd-male`, `bar-iqr-male`];
+      const femaleBarIds = [`bar-mean-female`, `bar-sd-female`, `bar-iqr-female`];
+      maleBarIds.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el && el.parentElement && el.parentElement.parentElement) {
+          el.parentElement.parentElement.style.opacity = mode === `female` ? `0.28` : `1`;
+        }
+      });
+      femaleBarIds.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el && el.parentElement && el.parentElement.parentElement) {
+          el.parentElement.parentElement.style.opacity = mode === `male` ? `0.28` : `1`;
+        }
+      });
+
+      renderGenderBoxplot();
+      renderGenderCompareChart();
+      renderGenderTable();
+    }
+
+    // =========================================================================
+    // 10. INITIALIZE DASHBOARD
+    // =========================================================================
+    function initDashboard() {
+      renderTimeBucketChart();
+      renderFrequencySection();
+      selectStatInspector(`q2`);
+      renderStatsTable();
+      setGenderFilter(`compare`);
+    }
+
+    if (document.readyState === `loading`) {
+      document.addEventListener(`DOMContentLoaded`, initDashboard);
+    } else {
+      initDashboard();
+    }
+  </script>
+</body>
+</html>
